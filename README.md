@@ -1,182 +1,221 @@
-# SGCS — Sistema de Gestão Comunitária Segura
+# 🏘️ SGCS — Sistema de Gestão Comunitária Segura
 
-Plataforma web para substituir controles informais (papel/planilha) por uma solução digital segura em instituições comunitárias.
+Sistema web desenvolvido para substituir controles informais (papel e planilhas) utilizados por instituições comunitárias, oferecendo uma solução digital segura, acessível e de fácil uso.
+
+> Projeto acadêmico — Faculdade | Disciplina: Projeto Integrador V-A
 
 ---
 
-## Stack
+## 📌 Problema Identificado
 
-| Camada | Tecnologia |
+Instituições comunitárias frequentemente:
+
+- Não possuem sistemas organizados de gestão
+- Utilizam ferramentas informais como papel e planilhas
+- Não possuem ambiente seguro para testes de sistemas
+- Enfrentam riscos de segurança da informação
+
+---
+
+## 🎯 Objetivos
+
+### Objetivo Geral
+Desenvolver uma solução tecnológica acessível, segura e adaptada à realidade de instituições comunitárias.
+
+### Objetivos Específicos
+- Levantar necessidades da instituição parceira
+- Modelar requisitos do sistema
+- Implementar controle de autenticação e autorização
+- Criar ambiente isolado para testes
+- Aplicar boas práticas de segurança da informação
+- Realizar testes de usabilidade
+
+---
+
+## ✅ Requisitos Atendidos
+
+| Requisito | Como foi implementado |
 |---|---|
-| Framework | Next.js 16 (App Router) |
-| Linguagem | TypeScript |
-| Banco de dados | SQLite via libsql |
-| ORM | Prisma 7 |
-| Autenticação | JWT + bcryptjs |
-| Estilização | Tailwind CSS 4 |
-| Testes | Vitest |
+| Proteção de dados | Senhas com hash bcrypt |
+| Controle de acesso | JWT + perfis ADMIN e USER |
+| Ambiente seguro de testes | `.env.test` + banco SQLite isolado |
+| Facilidade de uso | Interface simples e intuitiva |
 
 ---
 
-## Arquitetura MVC
+## 🧱 Tecnologias Utilizadas
 
+- **Next.js 14** — Framework React com App Router
+- **TypeScript** — Tipagem estática
+- **Prisma ORM** — Mapeamento do banco de dados
+- **SQLite** — Banco de dados local
+- **JWT** — Autenticação via token em cookie httpOnly
+- **bcrypt** — Criptografia de senhas
+- **Vitest** — Testes automatizados
+- **Tailwind CSS** — Estilização
+
+---
+
+## 🗂️ Arquitetura MVC
+
+O projeto segue o padrão **MVC (Model-View-Controller)** adaptado ao Next.js:
 ```
 src/
-├── app/                        ← VIEW (páginas) + CONTROLLER (api/)
-│   ├── api/
-│   │   ├── auth/login/         ← Controller: POST /api/auth/login
-│   │   ├── auth/logout/        ← Controller: POST /api/auth/logout
-│   │   ├── users/              ← Controller: CRUD usuários (ADMIN)
-│   │   └── records/            ← Controller: CRUD registros
-│   ├── login/                  ← View: página de login
-│   └── dashboard/              ← View: dashboard + formulário
+├── app/
+│   ├── login/                  # View: página de login
+│   ├── dashboard/              # View: dashboard principal
+│   │   └── records/new/        # View: formulário de novo registro
+│   └── api/
+│       ├── auth/
+│       │   ├── login/          # Controller: autenticação
+│       │   └── logout/         # Controller: logout
+│       ├── users/              # Controller: CRUD usuários (ADMIN)
+│       └── records/            # Controller: CRUD registros
+│           └── [id]/           # Controller: ações por ID
 ├── lib/
-│   ├── prisma.ts               ← Model: instância do Prisma Client
-│   └── auth.ts                 ← Model: JWT e hash de senha
-└── middleware.ts               ← Proteção de rotas (Edge Runtime)
+│   ├── prisma.ts               # Model: instância do Prisma
+│   └── auth.ts                 # Model: JWT e bcrypt
+└── middleware.ts               # Proteção global de rotas
 
 prisma/
-├── schema.prisma               ← Schema do banco de dados
-└── seed.ts                     ← Dados iniciais (ADMIN + USER)
+├── schema.prisma               # Definição dos models
+└── seed.ts                     # Dados iniciais
+
+tests/
+├── auth.test.ts                # Testes de autenticação
+└── records.test.ts             # Testes de registros
 ```
 
 ---
 
-## Pré-requisitos
+## 🗃️ Modelo de Dados
+```prisma
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  records   Record[]
+  createdAt DateTime @default(now())
+}
 
-- Node.js 18+
-- Yarn (ou npm)
+model Record {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+```
 
 ---
 
-## Instalação
+## 🚀 Como Rodar o Projeto
 
+### Pré-requisitos
+- Node.js 18+
+- Yarn ou npm
+
+### 1. Clone o repositório
 ```bash
-# Clone o repositório e instale as dependências
+git clone https://github.com/sandromatiass/Projeto-PI-V-A.git
+cd Projeto-PI-V-A
+```
+
+### 2. Instale as dependências
+```bash
 yarn install
 ```
 
----
+### 3. Configure as variáveis de ambiente
 
-## Variáveis de ambiente
-
-Crie um arquivo `.env` na raiz do projeto (já existe um de exemplo):
-
+Crie o arquivo `.env` na raiz:
 ```env
-# Caminho do arquivo SQLite
-DATABASE_URL="file:./prisma/dev.db"
-
-# Segredo para assinar os tokens JWT
-# Gere um segredo seguro: openssl rand -hex 32
-JWT_SECRET="troque_este_segredo_em_producao"
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="sua-chave-secreta-aqui"
 ```
 
-Para testes, o arquivo `.env.test` já está configurado:
-
-```env
-DATABASE_URL="file:./prisma/test.db"
-JWT_SECRET="segredo_de_teste_nao_usar_em_producao"
-```
-
----
-
-## Como rodar
-
-### 1. Configurar o banco de dados
-
+### 4. Crie o banco e rode as migrations
 ```bash
-# Gera o cliente Prisma tipado
-yarn db:generate
-
-# Cria as tabelas no banco SQLite
 yarn db:migrate
+```
 
-# Popula o banco com dados iniciais
+### 5. Popule o banco com dados iniciais
+```bash
 yarn seed
 ```
 
-### 2. Iniciar o servidor de desenvolvimento
+Isso cria os seguintes usuários:
 
+| Nome | E-mail | Senha | Perfil |
+|---|---|---|---|
+| Administrador | admin@sgcs.com | admin123 | ADMIN |
+| Usuário Padrão | user@sgcs.com | user123 | USER |
+
+### 6. Inicie o projeto
 ```bash
 yarn dev
 ```
 
-Acesse [http://localhost:3000](http://localhost:3000)
-
-### 3. Credenciais padrão (após o seed)
-
-| Perfil | Email | Senha |
-|---|---|---|
-| **ADMIN** | admin@sgcs.com | admin123 |
-| **USER** | usuario@sgcs.com | user123 |
+Acesse: [http://localhost:3000](http://localhost:3000)
 
 ---
 
-## Como testar
+## 🧪 Testes Automatizados
 
-```bash
-# Executa todos os testes (modo run, sem watch)
-yarn test
-
-# Modo watch (reexecuta ao salvar arquivos)
-yarn test:watch
+Configure o ambiente de testes:
+```env
+# .env.test
+DATABASE_URL="file:./test.db"
+JWT_SECRET="chave-de-teste"
 ```
 
-### Testes implementados
+Execute os testes:
+```bash
+yarn test
+```
 
-| # | Descrição | Arquivo |
-|---|---|---|
-| 1 | Login com credenciais válidas retorna token JWT | `tests/auth.test.ts` |
-| 2 | Rota protegida sem token retorna 401 | `tests/records.test.ts` |
-| 3 | ADMIN consegue criar usuário | `tests/auth.test.ts` |
+Resultado esperado:
+```
+Test Files  2 passed (2)
+     Tests  7 passed (7)
+```
 
----
-
-## Rotas da API
-
-### Autenticação (públicas)
-
-| Método | Rota | Descrição |
-|---|---|---|
-| `POST` | `/api/auth/login` | Login — retorna cookie httpOnly com JWT |
-| `POST` | `/api/auth/logout` | Logout — remove o cookie |
-
-### Usuários (protegidas — apenas ADMIN)
-
-| Método | Rota | Descrição |
-|---|---|---|
-| `GET` | `/api/users` | Lista todos os usuários |
-| `POST` | `/api/users` | Cria novo usuário |
-
-### Registros (protegidas — USER vê os próprios, ADMIN vê todos)
-
-| Método | Rota | Descrição |
-|---|---|---|
-| `GET` | `/api/records` | Lista registros |
-| `POST` | `/api/records` | Cria novo registro |
-| `GET` | `/api/records/[id]` | Busca registro por ID |
-| `PUT` | `/api/records/[id]` | Atualiza registro |
-| `DELETE` | `/api/records/[id]` | Remove registro |
+### Testes cobertos
+- ✅ Login com credenciais válidas retorna token
+- ✅ Rota protegida sem token retorna 401
+- ✅ ADMIN consegue criar usuário
+- ✅ USER não pode acessar rotas de ADMIN
+- ✅ Criação de registro autenticado
+- ✅ Listagem de registros
+- ✅ Logout remove o cookie
 
 ---
 
-## Segurança
+## 🔐 Segurança
 
-- **Senhas** hasheadas com bcrypt (salt rounds = 12)
-- **JWT** armazenado em cookie `httpOnly` (inacessível via JavaScript)
-- **Middleware** protege todas as rotas `/dashboard/*` e `/api/records/*` e `/api/users/*`
-- **Controle de acesso** por perfil: `ADMIN` e `USER`
-- **Validação** de entrada com Zod em todos os endpoints
+- Senhas nunca armazenadas em texto puro — uso de **bcrypt**
+- Token JWT armazenado em **cookie httpOnly** — inacessível via JavaScript
+- **Middleware global** intercepta rotas privadas antes do controller
+- Controle de permissão por perfil (**ADMIN / USER**)
+- Banco de testes completamente **isolado** do banco de produção
 
 ---
 
-## Observações sobre o Prisma 7
+## 👤 Autor
 
-O Prisma 7 introduz mudanças importantes em relação à versão 5:
+**Sandro Matias**  
+GitHub: [@sandromatiass](https://github.com/sandromatiass)
 
-1. O gerador é `prisma-client` (não `prisma-client-js`)
-2. O arquivo gerado é TypeScript puro em `src/generated/prisma/client.ts`
-3. A `url` de conexão **não** vai mais no `schema.prisma` — vai em `prisma.config.ts`
-4. O `PrismaClient` exige um **adapter** de banco: usamos `@prisma/adapter-libsql`
-5. `cookies()` do Next.js é **assíncrona** (exige `await`)
-6. `params` em rotas dinâmicas é uma **Promise** (exige `await params`)
+---
+
+## 📄 Licença
+
+Este projeto foi desenvolvido para fins acadêmicos.
