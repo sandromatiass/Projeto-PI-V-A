@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx prisma:*)",
+      "Bash(yarn seed:*)",
+      "Bash(yarn db:generate)",
+      "Bash(yarn test:*)"
+    ]
+  }
+}
